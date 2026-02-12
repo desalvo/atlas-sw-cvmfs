@@ -1,4 +1,4 @@
-reldef_name=@RELEASE@-@SWNAME@-aarch64-el9
+reldef_name=@RELEASE@-@SWNAME@-aarch64-el9-gcc14
 reldef_build=cmake
 reldef_typefk=10
 reldef_archfk=79
