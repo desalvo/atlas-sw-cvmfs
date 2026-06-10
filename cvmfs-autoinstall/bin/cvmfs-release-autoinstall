@@ -151,6 +151,7 @@ EOD
     exit 2
 fi
 RELINFO="`curl -s -k https://${AISERVER}/atlas_install/exec/rellist.php?rel=${RELNAME}`"
+[ -n $DEBUG ] && echo curl -s -k https://${AISERVER}/atlas_install/exec/rellist.php?rel=${RELNAME}
 [ -n "$RELINFO" ] && ISDEFINED=1 || ISDEFINED=0
 
 if [ $ISDEFINED -eq 0 ] ; then
@@ -181,6 +182,9 @@ if [ $ISDEFINED -eq 1 ] ; then
     [ -s  $HOME/cvmfs-autoinstall/options/$OPTIONS ] && INSTALL_OPTS="`cat $HOME/cvmfs-autoinstall/options/$OPTIONS`"
     if [ -n "`which updateAtlasReleases 2>/dev/null`" ] ; then
         echo "Installing $RELNAME [Options: $INSTALL_OPTS]"
+	if [ -n $DEBUG ] ; then
+	    echo updateAtlasReleases --rel=$RELNAME --server=$AISERVER $INSTALL_OPTS $FORCE_OPT $REBUILDDB $REMOVE_OPT
+	fi
         updateAtlasReleases --rel=$RELNAME --server=$AISERVER $INSTALL_OPTS $FORCE_OPT $REBUILDDB $REMOVE_OPT
         rc=$?
         if [ $rc -eq 0 ] ; then

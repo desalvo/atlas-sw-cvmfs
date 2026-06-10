@@ -1,0 +1,137 @@
+#!/bin/bash
+APP_HOME=`dirname ${BASH_SOURCE[0]}`
+TMPFILE=/tmp/generate-template.$$
+showHelp() {
+cat << EOF  
+Usage: $(basename $0) [options] <release name> <release version> <os version> <gcc version> <architecture>
+
+-h, -help,          --help                  Display help
+-v, --verbose                               Make the script verbose
+EOF
+}
+
+# Options
+options=$(getopt -l "help,verbose" -o "hv" -a -- "$@")
+
+eval set -- "$options"
+
+while true
+do
+case "$1" in
+-h|--help) 
+    showHelp
+    exit 0
+    ;;
+-V|--verbose)
+    export VERBOSE=1
+    set -xv  # Set xtrace and verbose mode.
+    ;;
+--)
+    shift
+    break;;
+esac
+shift
+done
+
+SWNAME=${1}
+RELEASE_DIR=$(echo ${2} 2>/dev/null | cut -d. -f -2)
+OS_VER=${3}
+GCC_VER=${4}
+RELDEF_ARCH=${5}
+
+if [ -z "$SWNAME" ] ; then
+  echo "No release name specified"
+  showHelp
+  exit 1
+fi
+
+if [ -z "$RELEASE_DIR" ] ; then
+  echo "No release version specified"
+  showHelp
+  exit 1
+fi
+
+if [ -z "$OS_VER" ] ; then
+  echo "No OS version specified"
+  showHelp
+  exit 1
+fi
+
+if [ -z "$GCC_VER" ] ; then
+  echo "No gcc version specified"
+  showHelp
+  exit 1
+fi
+
+if [ -z "$RELDEF_ARCH" ] ; then
+  echo "No release architecture specified"
+  showHelp
+  exit 1
+fi
+
+if [ ! -s ${APP_HOME}/../etc/template-schema.${SWNAME} ] ; then
+  echo "No template schema found for ${SWNAME} [`readlink -f ${APP_HOME}/../etc/template-schema.${SWNAME}`]"
+  showHelp
+  exit 1
+fi
+
+RELDEF_ARCHFK=$(grep "^${RELDEF_ARCH}-${OS_VER}-${GCC_VER}-opt" $APP_HOME/../etc/archfk.def 2>/dev/null | cut -d= -f 2)
+[ -z "$RELDEF_ARCHFK" ] && RELDEF_ARCHFK="%RELDEF_ARCHFK_UNDEF%"
+RELDEF_SW_ARCHFK="$RELDEF_ARCHFK"
+
+case "$SWNAME" in
+    "AnalysisBase" | "AthAnalysis")
+        RELDEF_TYPEFK="16"
+        RELDEF_DEFAULT_VALIDATE_TASKFK="94"
+        RELDEF_DEFAULT_INSTALL_TASKFK="95"
+        RELDEF_DEFAULT_TEST_TASKFK="96"
+        RELDEF_DEFAULT_UNINSTALL_TASKFK="97"
+        RELDEF_DEFAULT_CLEANUP_TASKFK="98"
+        RELDEF_DEFAULT_PUBLISH_TAG_TASKFK="99"
+        RELDEF_DEFAULT_REMOVE_TAG_TASKFK="100"
+        ;;
+    *)
+        RELDEF_TYPEFK="10"
+        RELDEF_DEFAULT_VALIDATE_TASKFK="151"
+        RELDEF_DEFAULT_INSTALL_TASKFK="25"
+        RELDEF_DEFAULT_TEST_TASKFK="26"
+        RELDEF_DEFAULT_UNINSTALL_TASKFK="27"
+        RELDEF_DEFAULT_CLEANUP_TASKFK="28"
+        RELDEF_DEFAULT_PUBLISH_TAG_TASKFK="29"
+        RELDEF_DEFAULT_REMOVE_TAG_TASKFK="30"
+        ;;
+esac
+
+TMPLFILE="${SWNAME}-${RELEASE_DIR}-${RELDEF_ARCH}-${OS_VER}-${GCC_VER}-opt.template"
+
+sed ${APP_HOME}/../etc/template-schema.${SWNAME} \
+  -e "s#%RELDEF_ARCH%#${RELDEF_ARCH}#g" \
+  -e "s#%RELDEF_ARCHFK%#${RELDEF_ARCHFK}#g" \
+  -e "s#%RELDEF_SW_ARCHFK%#${RELDEF_SW_ARCHFK}#g" \
+  -e "s#%RELDEF_TYPEFK%#${RELDEF_TYPEFK}#g" \
+  -e "s#%RELDEF_ARCHFK%#${RELDEF_ARCHFK}#g" \
+  -e "s#%RELDEF_DEFAULT_VALIDATE_TASKFK%#${RELDEF_DEFAULT_VALIDATE_TASKFK}#g" \
+  -e "s#%RELDEF_DEFAULT_INSTALL_TASKFK%#${RELDEF_DEFAULT_INSTALL_TASKFK}#g" \
+  -e "s#%RELDEF_DEFAULT_TEST_TASKFK%#${RELDEF_DEFAULT_TEST_TASKFK}#g" \
+  -e "s#%RELDEF_DEFAULT_UNINSTALL_TASKFK%#${RELDEF_DEFAULT_UNINSTALL_TASKFK}#g" \
+  -e "s#%RELDEF_DEFAULT_CLEANUP_TASKFK%#${RELDEF_DEFAULT_CLEANUP_TASKFK}#g" \
+  -e "s#%RELDEF_DEFAULT_PUBLISH_TAG_TASKFK%#${RELDEF_DEFAULT_PUBLISH_TAG_TASKFK}#g" \
+  -e "s#%RELDEF_DEFAULT_REMOVE_TAG_TASKFK%#${RELDEF_DEFAULT_REMOVE_TAG_TASKFK}#g" \
+  -e "s#%RELDEF_DEFAULT_REMOVE_TAG_TASKFK%#${RELDEF_DEFAULT_REMOVE_TAG_TASKFK}#g" \
+  -e "s#%RELEASE_DIR%#${RELEASE_DIR}#g" \
+  -e "s#%RELDEF_OSVER%#${OS_VER}#g" \
+  -e "s#%RELDEF_GCCVER%#${GCC_VER}#g" \
+  > ${TMPFILE}
+
+NUM_UNDEF=$(grep "%.*%" ${TMPFILE} | sed "s#.*=.*%\(.*\)%.*#\1#" | wc -l)
+rc=0
+if [ $NUM_UNDEF -gt 0 ] ; then
+  echo "Cannot generate template, undefined objects found"
+  grep "%.*%" ${TMPFILE} | sed "s#.*=.*%\(.*\)%.*#\1#"
+  rc=10
+else
+  cp "$TMPFILE" "$TMPLFILE"
+fi
+rm -f ${TMPFILE}
+[ -s "$TMPLFILE" ] && echo "Template written to $TMPLFILE" || echo "No template generated"
+exit $rc

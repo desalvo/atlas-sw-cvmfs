@@ -224,7 +224,7 @@ for JOPATH in `echo $JOLIST_GIT | sed 's/,/ /g'`; do
     #
     if [ $currrc -eq 0 ] ; then
         NUMFILES=0
-        MAXFILES=500
+        MAXFILES=${MAXFILES:-500}
         find $MCJODST/* -type l -ilname "/eos/*" | while read l; do
             lt="`readlink $l`"
             [ -n "$FILEEXCLUDE" -a -s $FILEEXCLUDE ] && FBL="`grep $lt $FILEEXCLUDE 2>/dev/null`" || FBL=""
@@ -236,7 +236,7 @@ for JOPATH in `echo $JOLIST_GIT | sed 's/,/ /g'`; do
                     mv ${l}.tmp ${l}
                     NUMFILES=$((NUMFILES+1))
                     echo "FILE COPIED SUCCESSFULLY [$NUMFILES/$MAXFILES]"
-                elif [ "`basename $MCJODST`" == "MC16JobOptions" ] ; then
+                elif [ "`basename $MCJODST`" == "MC16JobOptions" -o "`basename $MCJODST`" == "MC23JobOptions" ] ; then
                     rm -f ${l}.tmp
                     bl="/eos/atlas/atlascerngroupdisk/phys-gener/Backups/MC16JobOptions/`echo $l | sed "s#$MCJODST/##"`"
                     echo "Copying from backup $bl to $l"
@@ -245,10 +245,21 @@ for JOPATH in `echo $JOLIST_GIT | sed 's/,/ /g'`; do
                         rm -f ${l}
                         mv ${l}.tmp ${l}
                         NUMFILES=$((NUMFILES+1))
-                        echo "FILE COPIED SUCCESSFULLY FROM BACKUP [$NUMFILES/$MAXFILES]"
+                        echo "FILE COPIED SUCCESSFULLY FROM EOS BACKUP [$NUMFILES/$MAXFILES]"
                     else
-                        echo "NO FILE FOUND ON BACKUP FOR ${l}"
-                    fi
+                        rm -f ${l}.tmp
+			bl="`echo $l | sed 's#\(/cvmfs/atlas.cern.ch/repo/sw/Generators\)/\([A-Za-z0-9]*\)/\(.*\)#\1/backup/\3#g'`"
+                        echo "Copying from CVMFS backup $bl to $l"
+                        [ -s $bl ] && cp $bl ${l}.tmp
+                        if [ -s ${l}.tmp ] ; then
+                            rm -f ${l}
+                            mv ${l}.tmp ${l}
+                            NUMFILES=$((NUMFILES+1))
+                            echo "FILE COPIED SUCCESSFULLY FROM CVMFS BACKUP [$NUMFILES/$MAXFILES]"
+			else
+                            echo "NO FILE FOUND ON ANY BACKUP FOR ${l}"
+                        fi
+		    fi
                 else
                     echo "NO BACKUP AVAILABLE FOR ${l}"
                 fi
