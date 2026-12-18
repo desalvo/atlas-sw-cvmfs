@@ -1,6 +1,6 @@
 #!/bin/bash
 
-VERSION="sw-mgr v0.273.1 - 20251127"
+VERSION="sw-mgr v0.274.1 - 20261209"
 help() {
     cat <<EOD
 Usage: `basename $0` [OPTION]
@@ -1827,10 +1827,13 @@ install() {
                     echo "Invalid CMTCONFIG $ARCH"
                 else
                     export ATLAS_DNF5_INSTALL_DIR="${RELLOC}"
-                    export ATLAS_DNF5_STATE_DIR="${RELLOC}/.dnf5/state"
+                    #export ATLAS_DNF5_STATE_DIR="${RELLOC}/.dnf5/state"
+                    export ATLAS_DNF5_STATE_DIR="${RELLOC}/.install/${PRJNAME}/dnf5/state"
+                    export ATLAS_DNF5_DBPATH="${RELLOC}/.install/${PRJNAME}/rpmdb"
 		    export APPTAINER_WRITABLE_TMPFS=true
 		    export APPTAINER_FIXPERMS=true
                     [ ! -d $ATLAS_DNF5_STATE_DIR ] && mkdir -p $ATLAS_DNF5_STATE_DIR
+                    [ ! -d $ATLAS_DNF5_DBPATH ] && mkdir -p $ATLAS_DNF5_DBPATH
                     [ -z "$NOVERSION" ] && DNF5_REL="${DNF5_REL}_${RELEASE}_${DNF5_ARCH}-${DNF5_OS}-${DNF5_COMPILER}-${PRJOPT}"
                     msgOut INFO "Installing ${DNF5_REL} using dnf5 for ARCH ${DNF5_ARCH} and OS $DNF5_OS in $ATLAS_DNF5_INSTALL_DIR"
                     RELEASE_MAJOR="`echo $RELEASE | cut -d. -f 1`"
@@ -1850,13 +1853,22 @@ install() {
                         #DNF5_ADDPKGS="gcc_`echo ${DNF5_COMPILER} | sed 's/^gcc//g'`*"
                     fi
                     msgOut "export ATLAS_DNF5_INSTALL_DIR=\"${RELLOC}\""
-                    msgOut "export ATLAS_DNF5_STATE_DIR=\"${RELLOC}/.dnf5/state\""
-                    msgOut "$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setvar LCG=${DNF5_LCG} install --skip-broken ${DNF5_OPTS} -y ${DNF5_ADDPKGS} ${DNF5_REL}"
+                    #msgOut "export ATLAS_DNF5_STATE_DIR=\"${RELLOC}/.dnf5/state\""
+                    msgOut "export ATLAS_DNF5_STATE_DIR=\"${RELLOC}/.install/${PRJNAME}/dnf5/state\""
+                    msgOut "export ATLAS_DNF5_DBPATH=\"${RELLOC}/.install/${PRJNAME}/rpmdb\""
+                    #msgOut "$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setvar LCG=${DNF5_LCG} install --skip-broken ${DNF5_OPTS} -y ${DNF5_ADDPKGS} ${DNF5_REL}"
+                    msgOut "$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setvar LCG=${DNF5_LCG} --setopt dbpath=${ATLAS_DNF5_DBPATH} install --skip-broken ${DNF5_OPTS} -y ${DNF5_ADDPKGS} ${DNF5_REL}"
 		    if [ -n "$DNF5_PREPKGS" ] ; then
-                        msgOut "$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} install --skip-broken ${DNF5_OPTS} -y ${DNF5_PREPKGS}"
-                        $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} install --skip-broken ${DNF5_OPTS} -y ${DNF5_PREPKGS}
+                        #msgOut "$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} install --skip-broken ${DNF5_OPTS} -y ${DNF5_PREPKGS}"
+                        msgOut "$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setopt dbpath=${ATLAS_DNF5_DBPATH} install --skip-broken ${DNF5_OPTS} -y ${DNF5_PREPKGS}"
+                        #$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} install --skip-broken ${DNF5_OPTS} -y ${DNF5_PREPKGS}
+                        $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setopt dbpath=${ATLAS_DNF5_DBPATH} install --skip-broken ${DNF5_OPTS} -y ${DNF5_PREPKGS}
 		    fi
-                    $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setvar LCG=${DNF5_LCG} install --skip-broken ${DNF5_OPTS} -y ${DNF5_ADDPKGS} ${DNF5_REL}
+                    msgOut "List of enabled repositories:"
+                    $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setvar LCG=${DNF5_LCG} repo list --enabled
+                    msgOut "Installing..."
+                    #$DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setvar LCG=${DNF5_LCG} install --skip-broken ${DNF5_OPTS} -y ${DNF5_ADDPKGS} ${DNF5_REL}
+                    $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} --setvar LCG=${DNF5_LCG} --setopt dbpath=${ATLAS_DNF5_DBPATH} install --skip-broken ${DNF5_OPTS} -y ${DNF5_ADDPKGS} ${DNF5_REL}
                     [ -z "$IGNORE_INSTALL_ERRORS" ] && let instrc=$instrc+$?
                     $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} clean all
                 fi
@@ -3474,8 +3486,11 @@ remove() {
                 echo "Invalid CMTCONFIG $ARCH"
             else
                 export ATLAS_DNF5_INSTALL_DIR="${RELLOC}"
-                export ATLAS_DNF5_STATE_DIR="${RELLOC}/.dnf5/state"
+                #export ATLAS_DNF5_STATE_DIR="${RELLOC}/.dnf5/state"
+                export ATLAS_DNF5_STATE_DIR="${RELLOC}/.install/${PRJNAME}/dnf5/state"
+                export ATLAS_DNF5_DBPATH="${RELLOC}/.install/${PRJNAME}/rpmdb"
                 [ ! -d $ATLAS_DNF5_STATE_DIR ] && mkdir -p $ATLAS_DNF5_STATE_DIR
+                [ ! -d $ATLAS_DNF5_DBPATH ] && mkdir -p $ATLAS_DNF5_DBPATH
                 [ -z "$NOVERSION" ] && DNF5_REL="${DNF5_REL}_${RELEASE}_${DNF5_ARCH}-${DNF5_OS}-${DNF5_COMPILER}-${PRJOPT}"
                 msgOut INFO "Removing ${DNF5_REL} using dnf5 for ARCH ${DNF_ARCH} and OS ${DNF5_OS}"
                 $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} --setvar ARCH=${DNF5_ARCH} --setvar OS=${DNF5_OS} -y remove ${DNF5_REL}
@@ -3819,12 +3834,17 @@ rpmlist() {
         DNF5_COMPILER="`echo $ARCH | sed -E 's/^_+(i686|x86_64|aarch64).(slc[0-9]*|centos[0-9]*|el[0-9]*).(gcc[0-9]{1,2}|clang[0-9]{1,2}).*/\3/'`"
         DNF5_REL="${PRJNAME}"
         export ATLAS_DNF5_INSTALL_DIR="${RELLOC}"
-        export ATLAS_DNF5_STATE_DIR="${RELLOC}/.dnf5/state"
+        #export ATLAS_DNF5_STATE_DIR="${RELLOC}/.dnf5/state"
+        export ATLAS_DNF5_STATE_DIR="${RELLOC}/.install/${PRJNAME}/dnf5/state"
+        export ATLAS_DNF5_DBPATH="${RELLOC}/.install/${PRJNAME}/rpmdb"
         [ ! -d $ATLAS_DNF5_STATE_DIR ] && mkdir -p $ATLAS_DNF5_STATE_DIR
+        [ ! -d $ATLAS_DNF5_DBPATH ] && mkdir -p $ATLAS_DNF5_DBPATH
         [ -z "$NOVERSION" ] && DNF5_REL="${DNF5_REL}_${RELEASE}_${DNF5_ARCH}-${DNF5_OS}-${DNF5_COMPILER}-${PRJOPT}"
         msgOut INFO "Listing RPMs installed in ${RELLOC} using dnf5"
         msgOut INFO "ATLAS_DNF5_INSTALL_DIR=${RELLOC}"
-        msgOut INFO "ATLAS_DNF5_STATE_DIR=${RELLOC}/.dnf5/state"
+        #msgOut INFO "ATLAS_DNF5_STATE_DIR=${RELLOC}/.dnf5/state"
+        msgOut INFO "ATLAS_DNF5_STATE_DIR=${RELLOC}/.install/${PRJNAME}/dnf5/state"
+        msgOut INFO "ATLAS_DNF5_DBPATH=${RELLOC}/.install/${PRJNAME}/rpmdb"
         $DNF5_DIR/atlas-dnf5 --setvar BRANCH=${DNF5_RELEASE_BRANCH} list --installed
         rpmlistrc=$?
     fi
